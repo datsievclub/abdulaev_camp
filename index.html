@@ -1631,7 +1631,7 @@ footer{
             <textarea id="f-comment" name="comment" placeholder="Ваш клуб, дополнительные вопросы..." rows="4"></textarea>
           </div>
           <div class="form-field full">
-            <button class="form-submit" onclick="submitForm()">Записаться на сборы</button>
+            <button class="form-submit" id="form-submit" onclick="submitForm()">Записаться на сборы</button>
           </div>
         </div>
         <p class="form-note">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.<br>Мы свяжемся с вами по телефону или в мессенджере.</p>
@@ -1672,15 +1672,49 @@ function toggleFaq(btn){
   if(!wasOpen) item.classList.add('open');
 }
 
-function submitForm(){
+const LEAD_ENDPOINT = 'https://dark-leaf-142a.datsievclubmail.workers.dev/';
+
+async function submitForm(){
   const name = document.getElementById('f-name').value.trim();
   const phone = document.getElementById('f-phone').value.trim();
+  const age = document.getElementById('f-age').value.trim();
+  const experience = document.getElementById('f-exp').value;
+  const comment = document.getElementById('f-comment').value.trim();
+  const submitButton = document.getElementById('form-submit');
+
   if(!name||!phone){
     alert('Пожалуйста, заполните имя и телефон');
     return;
   }
-  document.getElementById('form-main').style.display='none';
-  document.getElementById('form-success').style.display='block';
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'Отправляем...';
+
+  try{
+    const response = await fetch(LEAD_ENDPOINT,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        name,
+        phone,
+        age,
+        experience,
+        comment,
+        page:window.location.href
+      })
+    });
+
+    if(!response.ok){
+      throw new Error('Ошибка отправки заявки');
+    }
+
+    document.getElementById('form-main').style.display='none';
+    document.getElementById('form-success').style.display='block';
+  }catch(error){
+    alert('Не получилось отправить заявку. Попробуйте ещё раз или напишите по телефону.');
+    submitButton.disabled = false;
+    submitButton.textContent = 'Записаться на сборы';
+  }
 }
 
 // Mobile nav
